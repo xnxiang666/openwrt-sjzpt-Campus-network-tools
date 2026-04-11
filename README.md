@@ -25,6 +25,8 @@ OpenWrt-石家庄职业技术学院校园网自动认证工具/适用于Dr.COM�
 - 🔍 检测失败后查询校园网在线状态
 - 🔐 如果判断为未登录，则自动发起登录
 - 🧾 在 LuCI 页面显示当前登录状态、最近一次联网检查结果、最近动作说明
+- 📝 显示最近 `5` 次成功登录记录
+- 📄 记录并展示最近操作日志
 - ⚙️ 提供账号、密码、网关、IP、MAC、接口路径等配置项
 - 🧠 终端 IPv4 / MAC 支持自动识别
 
@@ -70,6 +72,8 @@ OpenWrt-石家庄职业技术学院校园网自动认证工具/适用于Dr.COM�
 3. 如果 `ping` 失败，则调用 `/eportal/portal/online_list` 查询当前校园网登录状态
 4. 如果在线状态接口返回未登录，则调用 `/eportal/portal/login` 发起登录
 5. 登录请求成功后，再通过在线状态接口复核当前是否真的在线
+6. 登录确认成功后，写入“最近 5 次成功登录记录”
+7. 重要操作会写入日志文件，供 LuCI 页面和排障使用
 
 也就是说，插件不是“盲目定时登录”，而是：
 
@@ -101,6 +105,14 @@ github-campus-portal-openwrt/
 │     └─ root/
 └─ releases/
    ├─ README.md
+   ├─ v1.1.1/
+   │  ├─ luci-app-campus-portal_1.1.1-1_all.ipk
+   │  ├─ luci-app-campus-portal_1.1.1-1_all.ipk.sha256
+   │  └─ RELEASE_NOTES.md
+   ├─ v1.1.0/
+   │  ├─ luci-app-campus-portal_1.1.0-1_all.ipk
+   │  ├─ luci-app-campus-portal_1.1.0-1_all.ipk.sha256
+   │  └─ RELEASE_NOTES.md
    └─ v1.0.0/
       ├─ luci-app-campus-portal_1.0.0-1_all.ipk
       ├─ luci-app-campus-portal_1.0.0-1_all.ipk.sha256
@@ -111,10 +123,10 @@ github-campus-portal-openwrt/
 
 ### 方式一：直接安装发行版
 
-将 `releases/v1.0.0/` 里的 `ipk` 上传到路由器，然后执行：
+将 `releases/v1.1.1/` 里的 `ipk` 上传到路由器，然后执行：
 
 ```sh
-opkg install luci-app-campus-portal_1.0.0-1_all.ipk
+opkg install luci-app-campus-portal_1.1.1-1_all.ipk
 /etc/init.d/campus_portal enable
 /etc/init.d/campus_portal start
 ```
@@ -142,6 +154,8 @@ make package/luci-app-campus-portal/compile V=s
 - 🕒 最后动作与说明
 - 🧭 自动识别接口
 - 🧠 自动识别终端 IPv4 / MAC
+- 📝 最近 5 次成功登录记录
+- 📄 最近日志
 - 👤 账号输入
 - 🔑 密码输入
 - 💾 保存配置
@@ -150,14 +164,14 @@ make package/luci-app-campus-portal/compile V=s
 
 当前内置发行版：
 
-- `v1.0.0`
+- `v1.1.1`
 - 架构：`all`
-- 文件：`luci-app-campus-portal_1.0.0-1_all.ipk`
+- 文件：`luci-app-campus-portal_1.1.1-1_all.ipk`
 
 详细说明见：
 
 - [releases/README.md](./releases/README.md)
-- [releases/v1.0.0/RELEASE_NOTES.md](./releases/v1.0.0/RELEASE_NOTES.md)
+- [releases/v1.1.1/RELEASE_NOTES.md](./releases/v1.1.1/RELEASE_NOTES.md)
 
 ## 🛠️ 开发说明
 
