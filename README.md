@@ -10,7 +10,7 @@ OpenWrt-石家庄职业技术学院校园网自动认证工具/适用于Dr.COM�
 
 ## ✨ 项目简介
 
-这个项目基于本地校园网门户 `PHP + JS` 登录逻辑分析整理而来，封装为一个适合 OpenWrt 使用的 LuCI 软件包。
+这个项目基于本地校园网门户 `html + JS` 登录逻辑分析整理而来，封装为一个适合 OpenWrt 使用的 LuCI 软件包。
 
 适用范围：
 
@@ -130,6 +130,8 @@ opkg install luci-app-campus-portal_1.1.1-1_all.ipk
 /etc/init.d/campus_portal enable
 /etc/init.d/campus_portal start
 ```
+或直接上传ipk进行安装
+<img width="1349" height="863" alt="{AB57ABA5-47AD-4FF8-9C47-9D004C12D34F}" src="https://github.com/user-attachments/assets/71f4b453-d2f0-4c7c-bb9e-d33f27f5d1d8" />
 
 LuCI 菜单位置：
 
