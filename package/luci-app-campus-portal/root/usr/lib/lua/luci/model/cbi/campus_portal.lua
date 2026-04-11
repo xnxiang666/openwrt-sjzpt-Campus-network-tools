@@ -1,9 +1,11 @@
 local fs = require "nixio.fs"
 local sys = require "luci.sys"
 local jsonc = require "luci.jsonc"
+local util = require "luci.util"
 
 local STATE_FILE = "/tmp/campus_portal_state.json"
 local HISTORY_FILE = "/tmp/campus_portal_login_history.log"
+local LOG_FILE = "/tmp/campus_portal.log"
 local DETECT_SCRIPT = "/usr/sbin/campus_portal_detect.sh"
 
 local function read_state()
@@ -63,6 +65,29 @@ local function read_history()
 	return records
 end
 
+local function read_log_tail(limit)
+	local raw = fs.readfile(LOG_FILE)
+	local lines = {}
+	local start
+	local out = {}
+	local i
+
+	if not raw or raw == "" then
+		return ""
+	end
+
+	for line in raw:gmatch("[^\r\n]+") do
+		table.insert(lines, line)
+	end
+
+	start = math.max(#lines - limit + 1, 1)
+	for i = start, #lines do
+		table.insert(out, lines[i])
+	end
+
+	return table.concat(out, "\n")
+end
+
 local function first_nonempty(...)
 	local i
 
@@ -111,6 +136,7 @@ end
 local state = read_state()
 local detect = read_detect()
 local history = read_history()
+local log_tail_text = read_log_tail(20)
 
 m = Map("campus_portal", "校园网自动登录", "每5秒使用 ping 检测 cn.bing.com。失败时检查校园网在线状态，若未登录则自动登录。")
 
@@ -275,6 +301,23 @@ for i = 1, 5 do
 			item.gateway or "-"
 		)
 	end
+end
+
+log_path = s:option(DummyValue, "_log_path", "日志文件")
+function log_path.cfgvalue()
+	return LOG_FILE
+end
+
+log_tail = s:option(DummyValue, "_log_tail", "最近日志")
+log_tail.rawhtml = true
+function log_tail.cfgvalue()
+	if log_tail_text == "" then
+		return "暂无日志"
+	end
+
+	return "<pre style=\"white-space:pre-wrap;max-height:320px;overflow:auto;\">" ..
+		util.pcdata(log_tail_text) ..
+		"</pre>"
 end
 
 return m

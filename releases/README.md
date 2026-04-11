@@ -4,6 +4,7 @@
 
 当前版本：
 
+- [v1.1.1](./v1.1.1/RELEASE_NOTES.md)
 - [v1.1.0](./v1.1.0/RELEASE_NOTES.md)
 - [v1.0.0](./v1.0.0/RELEASE_NOTES.md)
 
@@ -16,5 +17,5 @@
 建议安装前先校验哈希值，并在路由器上执行：
 
 ```sh
-opkg install luci-app-campus-portal_1.1.0-1_all.ipk
+opkg install luci-app-campus-portal_1.1.1-1_all.ipk
 ```

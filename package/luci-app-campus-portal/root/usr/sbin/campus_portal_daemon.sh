@@ -6,6 +6,8 @@
 DETECT_SCRIPT="/usr/sbin/campus_portal_detect.sh"
 HISTORY_FILE="/tmp/campus_portal_login_history.log"
 HISTORY_TMP="/tmp/campus_portal_login_history.log.tmp"
+LOG_FILE="/tmp/campus_portal.log"
+LOG_TMP="/tmp/campus_portal.log.tmp"
 STATE_FILE="/tmp/campus_portal_state.json"
 STATE_TMP="/tmp/campus_portal_state.json.tmp"
 
@@ -41,7 +43,18 @@ ACCOUNT_MASKED=""
 DETECTED_IFACE=""
 
 log() {
-	logger -t campus-portal "$*"
+	local message="$*"
+
+	logger -t campus-portal "$message"
+
+	{
+		if [ -f "$LOG_FILE" ]; then
+			tail -n 499 "$LOG_FILE" 2>/dev/null || true
+		fi
+		printf '%s %s\n' "$(now_human)" "$message"
+	} >"$LOG_TMP"
+
+	mv "$LOG_TMP" "$LOG_FILE"
 }
 
 now_human() {
@@ -210,6 +223,22 @@ record_success_login() {
 	} >"$HISTORY_TMP"
 
 	mv "$HISTORY_TMP" "$HISTORY_FILE"
+	log "login history appended: account=$record_account iface=$record_iface ip=$record_ip mac=$record_mac gateway=$record_gateway"
+}
+
+verify_portal_online_after_login() {
+	local try=1
+
+	while [ "$try" -le 3 ]; do
+		if check_portal_online; then
+			return 0
+		fi
+
+		sleep 1
+		try=$((try + 1))
+	done
+
+	return 1
 }
 
 write_state() {
@@ -392,6 +421,7 @@ run_once() {
 		LAST_ACTION="none"
 		LAST_ACTION_TIME="$LAST_CHECK_TIME"
 		LAST_MESSAGE="service_disabled"
+		log "service disabled"
 		write_state
 		sleep "$CHECK_INTERVAL"
 		return
@@ -409,12 +439,14 @@ run_once() {
 	fi
 
 	INTERNET_CHECK="fail"
+	log "ping failed: target=$LAST_CHECK_TARGET detail=$LAST_CHECK_DETAIL"
 
 	if [ -z "$CLIENT_IP" ]; then
 		LOGIN_STATE="unknown"
 		LAST_ACTION="skip_login"
 		LAST_ACTION_TIME="$LAST_CHECK_TIME"
 		LAST_MESSAGE="missing_client_ip"
+		log "skip login: missing client ip"
 		write_state
 		sleep "$CHECK_INTERVAL"
 		return
@@ -425,17 +457,20 @@ run_once() {
 		LAST_ACTION="none"
 		LAST_ACTION_TIME="$LAST_CHECK_TIME"
 		LAST_MESSAGE="bing_failed_but_portal_online"
+		log "portal online while ping failed"
 		write_state
 		sleep "$CHECK_INTERVAL"
 		return
 	fi
 
 	LOGIN_STATE="offline"
+	log "portal reported offline, login required"
 
 	if [ -z "$ACCOUNT" ] || [ -z "$PASSWORD" ]; then
 		LAST_ACTION="skip_login"
 		LAST_ACTION_TIME="$LAST_CHECK_TIME"
 		LAST_MESSAGE="missing_account_or_password"
+		log "skip login: missing account or password"
 		write_state
 		sleep "$CHECK_INTERVAL"
 		return
@@ -443,21 +478,26 @@ run_once() {
 
 	LAST_ACTION="login_attempt"
 	LAST_ACTION_TIME="$(now_human)"
+	log "login attempt: iface=$DETECTED_IFACE ip=$CLIENT_IP mac=$CLIENT_MAC"
 
 	if do_portal_login; then
-		if check_portal_online; then
+		record_success_login
+		log "portal login api returned success"
+		if verify_portal_online_after_login; then
 			LOGIN_STATE="online"
 			LAST_ACTION="login_success"
 			LAST_MESSAGE="auto_login_success"
-			record_success_login
+			log "portal login verified online"
 		else
 			LOGIN_STATE="unknown"
 			LAST_ACTION="login_uncertain"
 			LAST_MESSAGE="login_success_but_verify_failed"
+			log "portal login api succeeded but online verification failed after retries"
 		fi
 	else
 		LAST_ACTION="login_failed"
 		LAST_MESSAGE="auto_login_failed"
+		log "portal login api failed"
 	fi
 
 	write_state
@@ -476,6 +516,7 @@ main() {
 	fi
 
 	trap handle_exit INT TERM
+	log "daemon started"
 	write_state
 
 	while true; do
