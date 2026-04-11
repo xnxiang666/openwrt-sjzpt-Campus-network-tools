@@ -47,10 +47,12 @@ This avoids false positives caused by HTTP cache and avoids repeated blind login
 1. Daemon checks `cn.bing.com` every 5 seconds using `ping`.
 2. If connectivity check fails, it queries portal online state.
 3. If not online, it triggers portal login.
-4. Runtime state is written to `/tmp/campus_portal_state.json` for LuCI display:
+4. Each successful login is appended to a local history log and only the latest 5 records are kept.
+5. Runtime state is written to `/tmp/campus_portal_state.json` for LuCI display:
    - current login state
    - last internet check result
    - last action, time, and message
+   - last 5 successful login records
 
 ## Layout
 
@@ -78,12 +80,12 @@ make package/luci-app-campus-portal/compile V=s
 
 Output artifact example:
 
-- `bin/packages/*/base/luci-app-campus-portal_1.0.0-1_all.ipk`
+- `bin/packages/*/base/luci-app-campus-portal_1.1.0-1_all.ipk`
 
 ## Post-install
 
 ```sh
-opkg install luci-app-campus-portal_1.0.0-1_all.ipk
+opkg install luci-app-campus-portal_1.1.0-1_all.ipk
 /etc/init.d/campus_portal enable
 /etc/init.d/campus_portal start
 ```

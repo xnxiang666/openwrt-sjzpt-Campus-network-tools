@@ -4,6 +4,8 @@
 . /usr/share/libubox/jshn.sh
 
 DETECT_SCRIPT="/usr/sbin/campus_portal_detect.sh"
+HISTORY_FILE="/tmp/campus_portal_login_history.log"
+HISTORY_TMP="/tmp/campus_portal_login_history.log.tmp"
 STATE_FILE="/tmp/campus_portal_state.json"
 STATE_TMP="/tmp/campus_portal_state.json.tmp"
 
@@ -171,6 +173,43 @@ refresh_client_identity() {
 	if is_empty_client_mac "$CLIENT_MAC"; then
 		CLIENT_MAC="$detected_mac"
 	fi
+}
+
+record_success_login() {
+	local record_time=""
+	local record_account=""
+	local record_iface=""
+	local record_ip=""
+	local record_mac=""
+	local record_gateway=""
+
+	record_time="$(now_human)"
+	record_account="${ACCOUNT_MASKED:-}"
+	record_iface="${DETECTED_IFACE:-}"
+	record_ip="${CLIENT_IP:-}"
+	record_mac="${CLIENT_MAC:-}"
+	record_gateway="${GATEWAY:-}"
+
+	[ -n "$record_account" ] || record_account="-"
+	[ -n "$record_iface" ] || record_iface="-"
+	[ -n "$record_ip" ] || record_ip="-"
+	[ -n "$record_mac" ] || record_mac="-"
+	[ -n "$record_gateway" ] || record_gateway="-"
+
+	{
+		if [ -f "$HISTORY_FILE" ]; then
+			tail -n 4 "$HISTORY_FILE" 2>/dev/null || true
+		fi
+		printf '%s|%s|%s|%s|%s|%s\n' \
+			"$record_time" \
+			"$record_account" \
+			"$record_iface" \
+			"$record_ip" \
+			"$record_mac" \
+			"$record_gateway"
+	} >"$HISTORY_TMP"
+
+	mv "$HISTORY_TMP" "$HISTORY_FILE"
 }
 
 write_state() {
@@ -410,6 +449,7 @@ run_once() {
 			LOGIN_STATE="online"
 			LAST_ACTION="login_success"
 			LAST_MESSAGE="auto_login_success"
+			record_success_login
 		else
 			LOGIN_STATE="unknown"
 			LAST_ACTION="login_uncertain"

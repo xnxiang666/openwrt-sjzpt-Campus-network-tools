@@ -3,6 +3,7 @@ local sys = require "luci.sys"
 local jsonc = require "luci.jsonc"
 
 local STATE_FILE = "/tmp/campus_portal_state.json"
+local HISTORY_FILE = "/tmp/campus_portal_login_history.log"
 local DETECT_SCRIPT = "/usr/sbin/campus_portal_detect.sh"
 
 local function read_state()
@@ -39,6 +40,27 @@ local function read_detect()
 	end
 
 	return result
+end
+
+local function read_history()
+	local records = {}
+	local raw = fs.readfile(HISTORY_FILE)
+
+	if not raw or raw == "" then
+		return records
+	end
+
+	for line in raw:gmatch("[^\r\n]+") do
+		local item = {}
+		item.time, item.account, item.iface, item.ip, item.mac, item.gateway =
+			line:match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)$")
+
+		if item.time then
+			table.insert(records, 1, item)
+		end
+	end
+
+	return records
 end
 
 local function first_nonempty(...)
@@ -88,6 +110,7 @@ end
 
 local state = read_state()
 local detect = read_detect()
+local history = read_history()
 
 m = Map("campus_portal", "校园网自动登录", "每5秒使用 ping 检测 cn.bing.com。失败时检查校园网在线状态，若未登录则自动登录。")
 
@@ -224,5 +247,34 @@ lang.rmempty = false
 js_version = s:option(Value, "js_version", "脚本版本(jsVersion)")
 js_version.default = "4.2.1"
 js_version.rmempty = false
+
+history_title = s:option(DummyValue, "_history_title", "最近5次成功登录记录")
+function history_title.cfgvalue()
+	if #history == 0 then
+		return "暂无成功登录记录"
+	end
+	return string.format("共显示最近 %d 条记录", math.min(#history, 5))
+end
+
+local i
+for i = 1, 5 do
+	local opt = s:option(DummyValue, "_history_" .. i, "成功记录 " .. i)
+	function opt.cfgvalue()
+		local item = history[i]
+		if not item then
+			return "-"
+		end
+
+		return string.format(
+			"%s | 账号: %s | 接口: %s | IPv4: %s | MAC: %s | 网关: %s",
+			item.time or "-",
+			item.account or "-",
+			item.iface or "-",
+			item.ip or "-",
+			item.mac or "-",
+			item.gateway or "-"
+		)
+	end
+end
 
 return m
